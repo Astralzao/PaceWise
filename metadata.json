@@ -1,0 +1,6 @@
+{
+  "name": "Pacewise — Produtividade no seu ritmo",
+  "description": "Plataforma SaaS de gestão de demandas, priorização determinística GUT, planejamento realista e execução focada baseada no Método PACE.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

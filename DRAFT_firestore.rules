@@ -1,0 +1,412 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // PRIMITIVE HELPERS
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isWorkspaceMember(workspaceId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/memberships/$(request.auth.uid))
+        && get(/databases/$(database)/documents/memberships/$(request.auth.uid)).data.workspaceId == workspaceId;
+    }
+
+    function isWorkspaceManager(workspaceId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/memberships/$(request.auth.uid))
+        && get(/databases/$(database)/documents/memberships/$(request.auth.uid)).data.workspaceId == workspaceId
+        && get(/databases/$(database)/documents/memberships/$(request.auth.uid)).data.role == 'b2b_manager';
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS
+    // =========================================================================
+    function isValidUserProfile(data, uid) {
+      return data.id is string && data.id == uid
+        && data.uid is string && data.uid == uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.role is string && (data.role == 'b2c' || data.role == 'b2b_member' || data.role == 'b2b_manager')
+        && data.workspaceId is string && isValidId(data.workspaceId)
+        && data.profileType is string && (data.profileType == 'professional' || data.profileType == 'student' || data.profileType == 'personal' || data.profileType == 'corporate')
+        && data.focusCycleMinutes is number && data.focusCycleMinutes >= 5 && data.focusCycleMinutes <= 180
+        && data.shortBreakMinutes is number && data.shortBreakMinutes >= 1 && data.shortBreakMinutes <= 60
+        && data.longBreakMinutes is number && data.longBreakMinutes >= 5 && data.longBreakMinutes <= 90
+        && data.onboardingCompleted is bool
+        && data.onboardingSkipped is bool
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidMembership(data, uid) {
+      return data.id is string && isValidId(data.id)
+        && data.uid is string && data.uid == uid
+        && data.userId is string && data.userId == uid
+        && data.workspaceId is string && isValidId(data.workspaceId)
+        && data.role is string && (data.role == 'b2b_member' || data.role == 'b2b_manager')
+        && data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 120
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.accessLevel is string && (data.accessLevel == 'owner' || data.accessLevel == 'coordinator' || data.accessLevel == 'member')
+        && data.shareAggregatedCapacity is bool
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidWorkspace(data, workspaceId) {
+      return data.id is string && data.id == workspaceId
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 120
+        && data.isCorporate is bool
+        && data.wipLimitDefault is number && data.wipLimitDefault >= 1 && data.wipLimitDefault <= 10
+        && data.ethicalCommitmentAccepted is bool
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidOwnedSubdoc(data, uid, docId) {
+      return data.id is string && data.id == docId
+        && data.userId is string && data.userId == uid
+        && data.workspaceId is string && isValidId(data.workspaceId)
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidTaskDependency(data, depId) {
+      return data.id is string && data.id == depId
+        && data.workspaceId is string && isValidId(data.workspaceId)
+        && data.taskId is string && isValidId(data.taskId)
+        && data.dependsOnTaskId is string && isValidId(data.dependsOnTaskId)
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidSharedMetrics(data, workspaceId, uid) {
+      return data.keys().hasAll([
+          'id', 'uid', 'workspaceId', 'department', 'memberCount',
+          'activeDemandsCount', 'blockedDemandsCount', 'criticalGutCount',
+          'averageCapacityUtilizationPercentage', 'overloadRiskAlert',
+          'shareAggregatedCapacity', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'workspaceId', 'department', 'memberName', 'memberRole',
+          'memberCount', 'activeDemandsCount', 'blockedDemandsCount', 'criticalGutCount',
+          'averageCapacityUtilizationPercentage', 'overloadRiskAlert',
+          'shareAggregatedCapacity', 'adherencePercentage',
+          'learningTrackCompletionPercentage', 'weeklyReviewRatePercentage',
+          'planFulfillmentBeforeTrainingPercentage', 'planFulfillmentAfterTrainingPercentage',
+          'overloadOccurrencesCount', 'topReportedBlocks', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && isValidId(data.id)
+        && data.uid is string && data.uid == uid
+        && data.workspaceId is string && data.workspaceId == workspaceId
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.memberCount is number && data.memberCount >= 1
+        && data.activeDemandsCount is number && data.activeDemandsCount >= 0
+        && data.blockedDemandsCount is number && data.blockedDemandsCount >= 0
+        && data.criticalGutCount is number && data.criticalGutCount >= 0
+        && data.averageCapacityUtilizationPercentage is number && data.averageCapacityUtilizationPercentage >= 0 && data.averageCapacityUtilizationPercentage <= 300
+        && data.overloadRiskAlert is bool
+        && data.shareAggregatedCapacity is bool
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidTutoringSession(data, workspaceId, sessionId) {
+      return data.id is string && data.id == sessionId
+        && data.workspaceId is string && data.workspaceId == workspaceId
+        && data.userId is string && isValidId(data.userId)
+        && data.mentorName is string && data.mentorName.size() >= 1 && data.mentorName.size() <= 120
+        && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 240
+        && data.scheduledDate is string && data.scheduledDate.size() <= 32
+        && data.durationMinutes is number && data.durationMinutes >= 10 && data.durationMinutes <= 480
+        && data.status is string && (data.status == 'scheduled' || data.status == 'completed' || data.status == 'cancelled')
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    // =========================================================================
+    // 1. PERFIL PRIVADO DO USUÁRIO (/users/{uid})
+    //    - Estritamente privado ao próprio uid (impede leitura de outros uids)
+    //    - Impede auto-promoção de role (criação sempre 'b2c'; jamais 'b2b_manager' via cliente)
+    // =========================================================================
+    match /users/{uid} {
+      allow get: if isOwner(uid) && isValidId(uid);
+      allow list: if isOwner(uid) && resource.data.uid == request.auth.uid;
+
+      allow create: if isOwner(uid)
+        && isValidId(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().role == 'b2c';
+
+      allow update: if isOwner(uid)
+        && isValidId(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().role == existing().role
+          || (
+            existing().role == 'b2c'
+            && incoming().role == 'b2b_member'
+            && existsAfter(/databases/$(database)/documents/memberships/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if false;
+
+      // Subcoleções estritamente privadas do usuário (Goals, Tasks, Availability,
+      // Commitments, WeeklyPlans, FocusSessions, WeeklyReviews, LessonProgress, Achievements)
+      match /goals/{goalId} {
+        allow get: if isOwner(uid) && isValidId(goalId);
+        allow list: if isOwner(uid) && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(goalId) && isValidOwnedSubdoc(incoming(), uid, goalId)
+          && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 200;
+        allow update: if isOwner(uid) && isValidId(goalId) && isValidOwnedSubdoc(incoming(), uid, goalId)
+          && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt
+          && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 200;
+        allow delete: if isOwner(uid) && isValidId(goalId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(uid) && isValidId(taskId);
+        allow list: if isOwner(uid) && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(taskId) && isValidOwnedSubdoc(incoming(), uid, taskId)
+          && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 240;
+        allow update: if isOwner(uid) && isValidId(taskId) && isValidOwnedSubdoc(incoming(), uid, taskId)
+          && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt
+          && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 240;
+        allow delete: if isOwner(uid) && isValidId(taskId);
+      }
+
+      match /taskDependencies/{depId} {
+        allow get: if isOwner(uid) && isValidId(depId);
+        allow list: if isOwner(uid) && resource.data.workspaceId is string;
+        allow create: if isOwner(uid) && isValidId(depId) && isValidTaskDependency(incoming(), depId);
+        allow update: if isOwner(uid) && isValidId(depId) && isValidTaskDependency(incoming(), depId)
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(uid) && isValidId(depId);
+      }
+
+      match /availability/{availabilityId} {
+        allow get: if isOwner(uid) && isValidId(availabilityId);
+        allow list: if isOwner(uid) && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(availabilityId) && isValidOwnedSubdoc(incoming(), uid, availabilityId)
+          && incoming().dailyGrossMinutes is number && incoming().bufferPercentage is number;
+        allow update: if isOwner(uid) && isValidId(availabilityId) && isValidOwnedSubdoc(incoming(), uid, availabilityId)
+          && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt
+          && incoming().dailyGrossMinutes is number && incoming().bufferPercentage is number;
+        allow delete: if isOwner(uid) && isValidId(availabilityId);
+      }
+
+      match /commitments/{commitmentId} {
+        allow get: if isOwner(uid) && isValidId(commitmentId);
+        allow list: if isOwner(uid) && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(commitmentId) && isValidOwnedSubdoc(incoming(), uid, commitmentId)
+          && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 200;
+        allow update: if isOwner(uid) && isValidId(commitmentId) && isValidOwnedSubdoc(incoming(), uid, commitmentId)
+          && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt
+          && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 200;
+        allow delete: if isOwner(uid) && isValidId(commitmentId);
+      }
+
+      match /weeklyPlans/{planId} {
+        allow get: if isOwner(uid) && isValidId(planId);
+        allow list: if isOwner(uid) && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(planId) && isValidOwnedSubdoc(incoming(), uid, planId)
+          && incoming().weekStartDate is string && incoming().weekStartDate.size() <= 32;
+        allow update: if isOwner(uid) && isValidId(planId) && isValidOwnedSubdoc(incoming(), uid, planId)
+          && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt
+          && incoming().weekStartDate is string && incoming().weekStartDate.size() <= 32;
+        allow delete: if isOwner(uid) && isValidId(planId);
+      }
+
+      match /focusSessions/{sessionId} {
+        allow get: if isOwner(uid) && isValidId(sessionId);
+        allow list: if isOwner(uid) && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(sessionId) && isValidOwnedSubdoc(incoming(), uid, sessionId)
+          && incoming().actualDurationMinutes is number && incoming().completedCycle is bool;
+        allow update: if isOwner(uid) && isValidId(sessionId) && isValidOwnedSubdoc(incoming(), uid, sessionId)
+          && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt
+          && incoming().actualDurationMinutes is number && incoming().completedCycle is bool;
+        allow delete: if isOwner(uid) && isValidId(sessionId);
+      }
+
+      match /weeklyReviews/{reviewId} {
+        allow get: if isOwner(uid) && isValidId(reviewId);
+        allow list: if isOwner(uid) && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(reviewId) && isValidOwnedSubdoc(incoming(), uid, reviewId)
+          && incoming().weekStartDate is string && incoming().weekStartDate.size() <= 32;
+        allow update: if isOwner(uid) && isValidId(reviewId) && isValidOwnedSubdoc(incoming(), uid, reviewId)
+          && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt
+          && incoming().weekStartDate is string && incoming().weekStartDate.size() <= 32;
+        allow delete: if isOwner(uid) && isValidId(reviewId);
+      }
+
+      match /lessonProgress/{progressId} {
+        allow get: if isOwner(uid) && isValidId(progressId);
+        allow list: if isOwner(uid) && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(progressId) && isValidOwnedSubdoc(incoming(), uid, progressId)
+          && incoming().moduleId is string && incoming().moduleId.size() <= 128 && incoming().completed is bool;
+        allow update: if isOwner(uid) && isValidId(progressId) && isValidOwnedSubdoc(incoming(), uid, progressId)
+          && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt
+          && incoming().moduleId is string && incoming().moduleId.size() <= 128 && incoming().completed is bool;
+        allow delete: if isOwner(uid) && isValidId(progressId);
+      }
+
+      match /achievements/{achievementId} {
+        allow get: if isOwner(uid) && isValidId(achievementId);
+        allow list: if isOwner(uid) && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(uid) && isValidId(achievementId) && isValidOwnedSubdoc(incoming(), uid, achievementId)
+          && incoming().code is string && incoming().code.size() <= 80;
+        allow update: if isOwner(uid) && isValidId(achievementId) && isValidOwnedSubdoc(incoming(), uid, achievementId)
+          && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt
+          && incoming().code is string && incoming().code.size() <= 80;
+        allow delete: if isOwner(uid) && isValidId(achievementId);
+      }
+    }
+
+    // =========================================================================
+    // 2. VÍNCULO ORGANIZACIONAL (/memberships/{uid})
+    //    - Impede auto-promoção para 'b2b_manager'
+    //    - Leitura restrita ao próprio colaborador ou gestor do mesmo workspaceId
+    // =========================================================================
+    match /memberships/{uid} {
+      allow get: if isValidId(uid) && (
+        isOwner(uid)
+        || (resource != null && isWorkspaceManager(resource.data.workspaceId))
+      );
+
+      allow list: if isSignedIn() && (
+        resource.data.uid == request.auth.uid
+        || isWorkspaceManager(resource.data.workspaceId)
+      );
+
+      allow create: if isOwner(uid)
+        && isValidId(uid)
+        && isValidMembership(incoming(), uid)
+        && incoming().role == 'b2b_member';
+
+      allow update: if isOwner(uid)
+        && isValidId(uid)
+        && isValidMembership(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().userId == existing().userId
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 3. WORKSPACES E INDICADORES AGREGADOS B2B (/workspaces/{workspaceId})
+    //    - Gestores leem apenas sharedMetrics agregados do próprio workspaceId
+    //    - Colaboradores b2b_member gravam apenas seu próprio sharedMetrics/{uid}
+    // =========================================================================
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && (
+        (resource != null && resource.data.ownerId == request.auth.uid)
+        || isWorkspaceMember(workspaceId)
+      );
+
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming(), workspaceId)
+        && incoming().ownerId == request.auth.uid;
+
+      allow update: if isSignedIn()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming(), workspaceId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (existing().ownerId == request.auth.uid || isWorkspaceManager(workspaceId));
+
+      allow delete: if false;
+
+      // Indicadores estritamente agregados (sem tarefas privadas nem reflexões Ikigai/CHA)
+      match /sharedMetrics/{uid} {
+        allow get: if isValidId(workspaceId) && isValidId(uid) && (
+          isOwner(uid)
+          || isWorkspaceManager(workspaceId)
+        );
+
+        allow list: if isSignedIn()
+          && resource.data.workspaceId == workspaceId
+          && (
+            resource.data.uid == request.auth.uid
+            || isWorkspaceManager(workspaceId)
+          );
+
+        allow create: if isOwner(uid)
+          && isValidId(workspaceId)
+          && isValidId(uid)
+          && isValidSharedMetrics(incoming(), workspaceId, uid)
+          && isWorkspaceMember(workspaceId);
+
+        allow update: if isOwner(uid)
+          && isValidId(workspaceId)
+          && isValidId(uid)
+          && isValidSharedMetrics(incoming(), workspaceId, uid)
+          && incoming().uid == existing().uid
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdAt == existing().createdAt
+          && isWorkspaceMember(workspaceId);
+
+        allow delete: if isOwner(uid) && isValidId(workspaceId) && isValidId(uid);
+      }
+
+      // Encontros de tutoria coletiva do workspace
+      match /tutoringSessions/{sessionId} {
+        allow get: if isValidId(workspaceId) && isValidId(sessionId) && isWorkspaceMember(workspaceId);
+
+        allow list: if isSignedIn()
+          && resource.data.workspaceId == workspaceId
+          && isWorkspaceMember(workspaceId);
+
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(sessionId)
+          && isValidTutoringSession(incoming(), workspaceId, sessionId)
+          && incoming().userId == request.auth.uid
+          && isWorkspaceManager(workspaceId);
+
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(sessionId)
+          && isValidTutoringSession(incoming(), workspaceId, sessionId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().createdAt == existing().createdAt
+          && isWorkspaceManager(workspaceId);
+
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(sessionId) && isWorkspaceManager(workspaceId);
+      }
+    }
+  }
+}

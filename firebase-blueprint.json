@@ -1,0 +1,333 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado do usuário com papel fixo (b2c, b2b_member ou b2b_manager) e preferências de ritmo.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 180 },
+        "role": { "type": "string", "enum": ["b2c", "b2b_member", "b2b_manager"], "maxLength": 32 },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roleTitle": { "type": "string", "maxLength": 120 },
+        "profileType": { "type": "string", "enum": ["professional", "student", "personal", "corporate"], "maxLength": 32 },
+        "focusCycleMinutes": { "type": "number" },
+        "shortBreakMinutes": { "type": "number" },
+        "longBreakMinutes": { "type": "number" },
+        "onboardingCompleted": { "type": "boolean" },
+        "onboardingSkipped": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "uid", "name", "role", "workspaceId", "profileType", "focusCycleMinutes", "shortBreakMinutes", "longBreakMinutes", "onboardingCompleted", "onboardingSkipped", "createdAt", "updatedAt"]
+    },
+    "Membership": {
+      "title": "Membership",
+      "description": "Vínculo organizacional B2B do usuário com papel fixo (b2b_member ou b2b_manager) e opt-in de compartilhamento agregado.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["b2b_member", "b2b_manager"], "maxLength": 32 },
+        "memberName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "memberRole": { "type": "string", "maxLength": 120 },
+        "department": { "type": "string", "maxLength": 80 },
+        "accessLevel": { "type": "string", "enum": ["owner", "coordinator", "member"], "maxLength": 32 },
+        "shareAggregatedCapacity": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "uid", "userId", "workspaceId", "role", "memberName", "department", "accessLevel", "shareAggregatedCapacity", "createdAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Espaço organizacional ou pessoal do usuário.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "slug": { "type": "string", "maxLength": 120 },
+        "isCorporate": { "type": "boolean" },
+        "wipLimitDefault": { "type": "number" },
+        "ethicalCommitmentAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerId", "name", "slug", "isCorporate", "wipLimitDefault", "ethicalCommitmentAccepted", "createdAt", "updatedAt"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "Meta individual vinculada aos pilares P-A-C-E.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "horizon": { "type": "string", "enum": ["short", "medium", "long"], "maxLength": 16 },
+        "pacePillar": { "type": "string", "enum": ["P", "A", "C", "E"], "maxLength": 4 },
+        "category": { "type": "string", "maxLength": 80 },
+        "targetDate": { "type": "string", "maxLength": 32 },
+        "progressPercentage": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "paused", "completed"], "maxLength": 24 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "workspaceId", "title", "horizon", "pacePillar", "status", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Demanda privada do usuário avaliada pela Matriz GUT.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "maxLength": 80 },
+        "estimatedMinutes": { "type": "number" },
+        "remainingMinutes": { "type": "number" },
+        "status": { "type": "string", "enum": ["backlog", "todo", "in_progress", "blocked", "done"], "maxLength": 24 },
+        "visibility": { "type": "string", "enum": ["private", "workspace"], "maxLength": 24 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "workspaceId", "title", "category", "estimatedMinutes", "remainingMinutes", "status", "visibility", "createdAt", "updatedAt"]
+    },
+    "Availability": {
+      "title": "Availability",
+      "description": "Disponibilidade bruta e reserva para imprevistos do usuário.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dailyGrossMinutes": { "type": "number" },
+        "bufferPercentage": { "type": "number" },
+        "restStartHour": { "type": "string", "maxLength": 16 },
+        "restEndHour": { "type": "string", "maxLength": 16 },
+        "eveningCutoffHour": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "workspaceId", "dailyGrossMinutes", "bufferPercentage", "restStartHour", "restEndHour", "eveningCutoffHour", "createdAt", "updatedAt"]
+    },
+    "Commitment": {
+      "title": "Commitment",
+      "description": "Compromisso fixo que deduz da capacidade líquida planejável.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "dayOfWeek": { "type": "number" },
+        "startTime": { "type": "string", "maxLength": 16 },
+        "endTime": { "type": "string", "maxLength": 16 },
+        "durationMinutes": { "type": "number" },
+        "category": { "type": "string", "enum": ["meeting", "class", "routine", "personal"], "maxLength": 24 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "workspaceId", "title", "dayOfWeek", "startTime", "endTime", "durationMinutes", "category", "createdAt", "updatedAt"]
+    },
+    "WeeklyPlan": {
+      "title": "WeeklyPlan",
+      "description": "Plano semanal com capacidade bruta, reserva e minutos alocados.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekStartDate": { "type": "string", "maxLength": 32 },
+        "weekEndDate": { "type": "string", "maxLength": 32 },
+        "grossCapacityMinutes": { "type": "number" },
+        "bufferMinutes": { "type": "number" },
+        "commitmentsMinutes": { "type": "number" },
+        "netBuildableMinutes": { "type": "number" },
+        "plannedTasksMinutes": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "active", "closed"], "maxLength": 24 },
+        "weekFocusNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "workspaceId", "weekStartDate", "weekEndDate", "grossCapacityMinutes", "bufferMinutes", "commitmentsMinutes", "netBuildableMinutes", "plannedTasksMinutes", "status", "createdAt", "updatedAt"]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "Sessão concluída do Modo Foco.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "startedAt": { "type": "string", "maxLength": 64 },
+        "plannedDurationMinutes": { "type": "number" },
+        "actualDurationMinutes": { "type": "number" },
+        "completedCycle": { "type": "boolean" },
+        "interruptionNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "workspaceId", "startedAt", "plannedDurationMinutes", "actualDurationMinutes", "completedCycle", "createdAt", "updatedAt"]
+    },
+    "WeeklyReview": {
+      "title": "WeeklyReview",
+      "description": "Revisão semanal com snapshot histórico e reflexão de ritmo.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekStartDate": { "type": "string", "maxLength": 32 },
+        "completedTasksCount": { "type": "number" },
+        "focusMinutesTotal": { "type": "number" },
+        "plannedVsExecutedRatio": { "type": "number" },
+        "whatWorkedWell": { "type": "string", "maxLength": 1000 },
+        "bottlenecksIdentified": { "type": "string", "maxLength": 1000 },
+        "nextWeekAdjustment": { "type": "string", "maxLength": 1000 },
+        "sustainablePaceRating": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "workspaceId", "weekStartDate", "completedTasksCount", "focusMinutesTotal", "plannedVsExecutedRatio", "whatWorkedWell", "bottlenecksIdentified", "nextWeekAdjustment", "sustainablePaceRating", "createdAt", "updatedAt"]
+    },
+    "LessonProgress": {
+      "title": "LessonProgress",
+      "description": "Progresso individual nos módulos do Método PACE.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "moduleId": { "type": "string", "maxLength": 128 },
+        "completed": { "type": "boolean" },
+        "reflectionNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "workspaceId", "moduleId", "completed", "reflectionNote", "createdAt", "updatedAt"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Conquista metodológica discreta do usuário.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "pacePillar": { "type": "string", "enum": ["P", "A", "C", "E"], "maxLength": 4 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "workspaceId", "code", "title", "description", "pacePillar", "createdAt", "updatedAt"]
+    },
+    "SharedMetrics": {
+      "title": "SharedMetrics",
+      "description": "Métricas estritamente agregadas enviadas por colaboradores B2B para leitura do gestor do mesmo workspaceId (sem tarefas privadas ou reflexões Ikigai/CHA).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "department": { "type": "string", "maxLength": 80 },
+        "memberCount": { "type": "number" },
+        "activeDemandsCount": { "type": "number" },
+        "blockedDemandsCount": { "type": "number" },
+        "criticalGutCount": { "type": "number" },
+        "averageCapacityUtilizationPercentage": { "type": "number" },
+        "overloadRiskAlert": { "type": "boolean" },
+        "shareAggregatedCapacity": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "uid", "workspaceId", "department", "memberCount", "activeDemandsCount", "blockedDemandsCount", "criticalGutCount", "averageCapacityUtilizationPercentage", "overloadRiskAlert", "shareAggregatedCapacity", "createdAt", "updatedAt"]
+    },
+    "TutoringSession": {
+      "title": "TutoringSession",
+      "description": "Encontro de tutoria coletiva registrado no workspace corporativo.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mentorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "scheduledDate": { "type": "string", "maxLength": 32 },
+        "durationMinutes": { "type": "number" },
+        "status": { "type": "string", "enum": ["scheduled", "completed", "cancelled"], "maxLength": 24 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "workspaceId", "mentorName", "topic", "scheduledDate", "durationMinutes", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Documento principal do perfil do usuário autenticado com papel fixo."
+    },
+    "/users/{uid}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/Goal" },
+      "description": "Metas privadas do usuário."
+    },
+    "/users/{uid}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Demandas e tarefas privadas do usuário."
+    },
+    "/users/{uid}/availability/{availabilityId}": {
+      "schema": { "$ref": "#/entities/Availability" },
+      "description": "Configuração de disponibilidade e reserva de imprevistos do usuário."
+    },
+    "/users/{uid}/commitments/{commitmentId}": {
+      "schema": { "$ref": "#/entities/Commitment" },
+      "description": "Compromissos fixos privados do usuário."
+    },
+    "/users/{uid}/weeklyPlans/{planId}": {
+      "schema": { "$ref": "#/entities/WeeklyPlan" },
+      "description": "Planos semanais privados do usuário."
+    },
+    "/users/{uid}/focusSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "Histórico privado de sessões de foco do usuário."
+    },
+    "/users/{uid}/weeklyReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/WeeklyReview" },
+      "description": "Revisões semanais privadas do usuário."
+    },
+    "/users/{uid}/lessonProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/LessonProgress" },
+      "description": "Progresso educacional privado nos módulos PACE."
+    },
+    "/users/{uid}/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/Achievement" },
+      "description": "Conquistas metodológicas discretas do usuário."
+    },
+    "/memberships/{uid}": {
+      "schema": { "$ref": "#/entities/Membership" },
+      "description": "Vínculo do colaborador ou gestor B2B com um workspaceId."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Metadados do workspace organizacional ou pessoal."
+    },
+    "/workspaces/{workspaceId}/sharedMetrics/{uid}": {
+      "schema": { "$ref": "#/entities/SharedMetrics" },
+      "description": "Indicadores estritamente agregados enviados por colaboradores B2B e lidos pelos gestores do mesmo workspaceId."
+    },
+    "/workspaces/{workspaceId}/tutoringSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TutoringSession" },
+      "description": "Sessões de tutoria coletiva do workspace B2B."
+    }
+  }
+}

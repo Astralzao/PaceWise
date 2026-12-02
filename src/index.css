@@ -1,0 +1,200 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --pace-primary: #164E48;
+    --pace-secondary: #398B80;
+    --pace-accent: #D2F0AC;
+    --pace-bg: #0F1112;
+    --pace-panel: #16191B;
+    --pace-surface: #1C2023;
+  }
+
+  body {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #0F1112;
+    color: #ECEFED;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  /* Keep numeric alignment crisp using clean sans-serif tabular figures — no monospace fonts */
+  .font-mono, .tabular-nums {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle matte dark scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0F1112;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* Driver.js Guided Tour — Matte Dark Pacewise Identity */
+.driver-popover.pacewise-tour-popover {
+  background-color: #1C2023 !important;
+  color: #ECEFED !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 14px !important;
+  padding: 20px 22px !important;
+  width: min(26rem, calc(100vw - 1.5rem)) !important;
+  max-width: 28rem !important;
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.85) !important;
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+.driver-popover.pacewise-tour-popover.pacewise-tour-intro-modal {
+  width: min(28rem, calc(100vw - 1.5rem)) !important;
+  max-width: 28rem !important;
+  padding: 24px 26px !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-title {
+  font-family: 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  color: #FFFFFF !important;
+  margin-bottom: 10px !important;
+  padding-right: 26px !important;
+  letter-spacing: -0.01em !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-description {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 13.5px !important;
+  line-height: 1.6 !important;
+  color: #D1DDD8 !important;
+  margin-bottom: 0 !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-footer {
+  margin-top: 16px !important;
+  padding-top: 12px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-progress-text {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  color: #94A39E !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-navigation-btns {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-prev-btn,
+.driver-popover.pacewise-tour-popover .driver-popover-next-btn,
+.driver-popover.pacewise-tour-popover .pacewise-tour-skip-btn {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  padding: 8px 12px !important;
+  border-radius: 8px !important;
+  text-shadow: none !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  transition: all 0.15s ease !important;
+  cursor: pointer !important;
+}
+
+.driver-popover.pacewise-tour-popover .pacewise-tour-skip-btn {
+  background-color: transparent !important;
+  color: #94A39E !important;
+  border: 1px solid transparent !important;
+}
+
+.driver-popover.pacewise-tour-popover .pacewise-tour-skip-btn:hover {
+  color: #FFFFFF !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-prev-btn {
+  background-color: #16191B !important;
+  color: #D1DDD8 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-prev-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-next-btn {
+  background-color: #164E48 !important;
+  color: #D2F0AC !important;
+  border: 1px solid rgba(57, 139, 128, 0.55) !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-next-btn:hover {
+  background-color: #1e665e !important;
+  color: #FFFFFF !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-close-btn {
+  color: #94A39E !important;
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 6px !important;
+  top: 12px !important;
+  right: 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: color 0.15s ease, background-color 0.15s ease !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-close-btn:hover {
+  color: #FFFFFF !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.driver-popover.pacewise-tour-popover .driver-popover-arrow-side-left.driver-popover-arrow {
+  border-left-color: #1C2023 !important;
+}
+.driver-popover.pacewise-tour-popover .driver-popover-arrow-side-right.driver-popover-arrow {
+  border-right-color: #1C2023 !important;
+}
+.driver-popover.pacewise-tour-popover .driver-popover-arrow-side-top.driver-popover-arrow {
+  border-top-color: #1C2023 !important;
+}
+.driver-popover.pacewise-tour-popover .driver-popover-arrow-side-bottom.driver-popover-arrow {
+  border-bottom-color: #1C2023 !important;
+}
+
